@@ -1,6 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
-import '../../products/domain/measurement_unit.dart';
+import '../../products/data/product_repository.dart';
 import '../../products/domain/product.dart';
 import '../domain/stock_movement.dart';
 
@@ -11,25 +11,10 @@ final class InventoryRepository {
 
   final DatabaseExecutor _executor;
 
-  Future<Product?> product(int id) async {
-    final rows = await _executor.query(
-      'products',
-      where: 'id = ?',
-      whereArgs: [id],
-      limit: 1,
-    );
-    return rows.isEmpty ? null : _product(rows.single);
-  }
+  Future<Product?> product(int id) => ProductRepository(_executor).find(id);
 
-  Future<List<Product>> activeProducts() async {
-    final rows = await _executor.query(
-      'products',
-      where: 'is_active = ?',
-      whereArgs: [1],
-      orderBy: 'name COLLATE NOCASE, id',
-    );
-    return rows.map(_product).toList(growable: false);
-  }
+  Future<List<Product>> activeProducts() =>
+      ProductRepository(_executor).all(activeOnly: true);
 
   Future<BigInt> netStock(int productId) async {
     // Each delta fits SQLite INTEGER. Adding deltas with BigInt also handles a
@@ -106,19 +91,6 @@ final class InventoryRepository {
     );
     return rows.isEmpty ? null : _movement(rows.single);
   }
-
-  static Product _product(Map<String, Object?> row) => Product(
-    id: row['id'] as int,
-    name: row['name'] as String,
-    unit: MeasurementUnit.values.firstWhere(
-      (unit) => unit.storageValue == row['unit'],
-    ),
-    quantityScale: row['quantity_scale'] as int,
-    minStock: row['min_stock'] as int,
-    isActive: row['is_active'] == 1,
-    createdAt: _utc(row['created_at'] as int),
-    updatedAt: _utc(row['updated_at'] as int),
-  );
 
   static StockMovement _movement(Map<String, Object?> row) => StockMovement(
     id: row['id'] as int,
