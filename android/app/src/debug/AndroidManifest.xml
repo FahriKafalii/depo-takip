@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Flutter tooling uses this permission to connect to the debug VM. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>
