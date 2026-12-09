@@ -22,6 +22,9 @@ coverage/
 *.apks
 
 # Local tooling and configuration
+# Keep project notes and Markdown documentation in the local workspace.
+*.md
+*.markdown
 /DepoTakipDev/
 /android-sdk/
 /dart-sdk/
