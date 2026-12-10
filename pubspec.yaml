@@ -1,7 +1,7 @@
 name: depo_takip
 description: Küçük depolar için çevrimdışı Android stok yönetimi.
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.3+4
 
 environment:
   sdk: ^3.14.0
@@ -25,6 +25,12 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+  assets:
+    - assets/fonts/OFL.txt
 
 hooks:
   user_defines:
