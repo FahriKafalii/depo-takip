@@ -1,4 +1,4 @@
-# Flutter, Dart and Android generated files
+ Flutter, Dart and Android generated files
 .dart_tool/
 .packages
 .pub/
@@ -22,9 +22,16 @@ coverage/
 *.apks
 
 # Local tooling and configuration
-# Keep project notes and Markdown documentation in the local workspace.
+# Keep private Markdown local. The reviewed public project documents may be tracked.
 *.md
 *.markdown
+!/README.md
+!/CHANGELOG.md
+!/docs/PROJECT_STATE.md
+!/docs/DECISIONS.md
+!/docs/ROADMAP.md
+!/docs/USER_GUIDE_TR.md
+!/docs/RELEASE_CHECKLIST.md
 /DepoTakipDev/
 /android-sdk/
 /dart-sdk/
@@ -60,6 +67,7 @@ signing.properties
 *.jks
 *.p12
 *.pfx
+*.dpapi
 *.pem
 *.key
 
@@ -72,6 +80,8 @@ signing.properties
 *.sqlite3-*
 *.bak
 *.backup
+*.depotakip
+*.depotakip.*
 *.zip
 *.7z
 *.tar
@@ -80,5 +90,7 @@ signing.properties
 backup/
 backups/
 exports/
+local_backups/
+!/lib/features/backup/
 
 # pubspec.lock is intentionally eligible for tracking.
