@@ -22,16 +22,10 @@ coverage/
 *.apks
 
 # Local tooling and configuration
-# Keep private Markdown local. The reviewed public project documents may be tracked.
+# Keep Markdown documentation local except the public README.
 *.md
 *.markdown
 !/README.md
-!/CHANGELOG.md
-!/docs/PROJECT_STATE.md
-!/docs/DECISIONS.md
-!/docs/ROADMAP.md
-!/docs/USER_GUIDE_TR.md
-!/docs/RELEASE_CHECKLIST.md
 /DepoTakipDev/
 /android-sdk/
 /dart-sdk/
