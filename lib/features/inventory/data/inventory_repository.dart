@@ -1,7 +1,9 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../products/domain/measurement_unit.dart';
 import '../../products/data/product_repository.dart';
 import '../../products/domain/product.dart';
+import '../domain/history_entry.dart';
 import '../domain/stock_movement.dart';
 
 /// Persists inventory records using the connection or transaction supplied by
@@ -37,6 +39,29 @@ final class InventoryRepository {
 
   Future<StockMovement?> movementByOperationId(String id) =>
       _movementWhere('operation_id = ?', id);
+
+  Future<List<HistoryEntry>> history() async {
+    final rows = await _executor.rawQuery('''
+      SELECT movement.*, product.name AS product_name, product.unit,
+        product.quantity_scale, reversal.id AS compensating_id
+      FROM stock_movements AS movement
+      JOIN products AS product ON product.id = movement.product_id
+      LEFT JOIN stock_movements AS reversal ON reversal.reversal_of = movement.id
+      ORDER BY movement.created_at DESC, movement.id DESC
+      ''');
+    return [
+      for (final row in rows)
+        HistoryEntry(
+          _movement(row),
+          row['product_name'] as String,
+          MeasurementUnit.values.firstWhere(
+            (unit) => unit.storageValue == row['unit'],
+          ),
+          row['quantity_scale'] as int,
+          row['compensating_id'] != null,
+        ),
+    ];
+  }
 
   Future<bool> hasReversal(int id) async {
     final rows = await _executor.query(

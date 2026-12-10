@@ -6,6 +6,7 @@ import '../../../core/database/inventory_database.dart';
 import '../../products/domain/measurement_unit.dart';
 import '../../products/domain/product.dart';
 import '../data/inventory_repository.dart';
+import '../domain/history_entry.dart';
 import '../domain/inventory_error.dart';
 import '../domain/stock_level.dart';
 import '../domain/stock_movement.dart';
@@ -184,6 +185,9 @@ final class InventoryService {
     (database) => InventoryRepository(database).movementById(id),
   );
 
+  Future<List<HistoryEntry>> history() =>
+      _withDatabase((database) => InventoryRepository(database).history());
+
   Future<StockMovement?> movementByOperationId(String operationId) =>
       _withDatabase(
         (database) =>
@@ -239,9 +243,23 @@ final class InventoryService {
     int quantity, {
     bool isReversal = false,
   }) async {
+    projectedStock(
+      await _stock(repository, productId),
+      type,
+      quantity,
+      isReversal: isReversal,
+    );
+  }
+
+  /// Applies the same limits to a UI preview and an authoritative write.
+  static int projectedStock(
+    int available,
+    StockMovementType type,
+    int quantity, {
+    bool isReversal = false,
+  }) {
     if (quantity <= 0) throw const InvalidQuantity();
     if (quantity > maxQuantity) throw const QuantityOverflow();
-    final available = await _stock(repository, productId);
     if (type == StockMovementType.outgoing && quantity > available) {
       throw InsufficientStock(available: available, isReversal: isReversal);
     }
@@ -249,6 +267,9 @@ final class InventoryService {
         quantity > maxQuantity - available) {
       throw const QuantityOverflow();
     }
+    return type == StockMovementType.incoming
+        ? available + quantity
+        : available - quantity;
   }
 
   static String _operationId(String value) {
