@@ -38,8 +38,12 @@ void main() {
       '1,25',
     );
     await tester.tap(find.text('Kaydet'));
-    await _waitForDatabaseUpdate(tester, find.text('Deneme Sıvısı'));
-    expect(find.textContaining('1,25'), findsOneWidget);
+    await _waitForDatabaseUpdate(
+      tester,
+      find.widgetWithText(ListTile, 'Deneme Sıvısı'),
+    );
+    expect(find.text('Asgari stok: 1,25 L'), findsOneWidget);
+    await _waitForDatabaseUpdate(tester, find.text('Mevcut stok: 0 L'));
 
     await tester.tap(find.byTooltip('Ürün işlemleri'));
     await tester.pumpAndSettle();
@@ -50,11 +54,17 @@ void main() {
       'Deneme Sıvısı 2',
     );
     await tester.tap(find.text('Kaydet'));
-    await _waitForDatabaseUpdate(tester, find.text('Deneme Sıvısı 2'));
+    await _waitForDatabaseUpdate(
+      tester,
+      find.widgetWithText(ListTile, 'Deneme Sıvısı 2'),
+    );
 
     await tester.tap(find.byTooltip('Ürün işlemleri'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Arşivle'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ürünü arşivle'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Arşivle'));
     await _waitForDatabaseUpdate(tester, find.text('Aktif ürün yok.'));
     await tester.tap(find.text('Arşiv'));
     await tester.pumpAndSettle();

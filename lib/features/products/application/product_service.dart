@@ -62,20 +62,30 @@ final class ProductService {
 
   Future<Product> reactivate(int id) => _setActive(id, true);
 
-  Future<Product> _setActive(int id, bool active) => _write((
-    transaction,
-  ) async {
-    final repository = ProductRepository(transaction);
-    final product = await _require(repository, id);
-    if (product.isActive == active) return product;
+  Future<Product> _setActive(int id, bool active) =>
+      _write((transaction) async {
+        final repository = ProductRepository(transaction);
+        final product = await _require(repository, id);
+        if (product.isActive == active) return product;
 
-    if (!active &&
-        await InventoryRepository(transaction).netStock(id) != BigInt.zero) {
-      throw const ProductHasStock();
-    }
-    await repository.setActive(product, active);
-    return _require(repository, id);
-  });
+        if (!active) {
+          final stock = await InventoryRepository(transaction).netStock(id);
+          if (stock != BigInt.zero) {
+            if (stock.isNegative ||
+                stock > BigInt.from(InventoryService.maxQuantity)) {
+              throw const ProductHasStock();
+            }
+            final amount = Quantity.format(
+              stock.toInt(),
+              unit: product.unit,
+              scale: product.quantityScale,
+            );
+            throw ProductHasStock('$amount ${product.unit.symbol}');
+          }
+        }
+        await repository.setActive(product, active);
+        return _require(repository, id);
+      });
 
   Future<T> _write<T>(Future<T> Function(Transaction) operation) =>
       _withDatabase(
@@ -106,7 +116,7 @@ final class ProductService {
     return name;
   }
 
-  static String _nameKey(String value) =>
+  static String normalizedNameKey(String value) =>
       _displayName(value)
           .replaceAll('I\u0307', 'i')
           .replaceAll('İ', 'i')
@@ -118,10 +128,11 @@ final class ProductService {
     String name, {
     int? exceptId,
   }) async {
-    final key = _nameKey(name);
+    final key = normalizedNameKey(name);
     final products = await repository.all();
     if (products.any(
-      (product) => product.id != exceptId && _nameKey(product.name) == key,
+      (product) =>
+          product.id != exceptId && normalizedNameKey(product.name) == key,
     )) {
       throw const DuplicateProductName();
     }

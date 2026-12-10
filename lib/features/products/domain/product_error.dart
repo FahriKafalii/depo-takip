@@ -24,5 +24,10 @@ final class InvalidMinimumStock extends ProductError {
 }
 
 final class ProductHasStock extends ProductError {
-  const ProductHasStock() : super('Stoku sıfır olmayan ürün arşivlenemez.');
+  const ProductHasStock([String? currentStock])
+    : super(
+        currentStock == null
+            ? 'Stoku sıfır olmayan ürün arşivlenemez.'
+            : 'Mevcut stok: $currentStock. Ürün arşivlenemedi.',
+      );
 }

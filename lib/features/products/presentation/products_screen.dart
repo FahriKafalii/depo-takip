@@ -1,9 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/design.dart';
+import '../../../app/status_colors.dart';
+import '../../home/home_stock_provider.dart';
 import '../../inventory/domain/inventory_error.dart';
 import '../../inventory/domain/quantity.dart';
 import '../application/product_providers.dart';
+import '../application/product_service.dart';
 import '../domain/measurement_unit.dart';
 import '../domain/product.dart';
 import '../domain/product_error.dart';
@@ -19,6 +23,7 @@ enum _ProductAction { edit, changeStatus }
 
 class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   bool _changingStatus = false;
+  String _search = '';
 
   Future<void> _showEditor([Product? product]) async {
     final container = ProviderScope.containerOf(context, listen: false);
@@ -29,7 +34,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     );
     if (saved != true) return;
 
-    if (!container.disposed) container.invalidate(productsProvider);
+    container.invalidate(productsProvider);
     if (mounted) {
       _showMessage(product == null ? 'Ürün eklendi.' : 'Ürün güncellendi.');
     }
@@ -43,11 +48,19 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
 
     try {
       if (product.isActive) {
+        final confirmed = await confirmAction(
+          context,
+          title: 'Ürünü arşivle',
+          message:
+              '${product.name} aktif listeden kaldırılır. Önceki hareketler geçmişte kalır.',
+          action: 'Arşivle',
+        );
+        if (!confirmed || !mounted) return;
         await service.archive(product.id);
       } else {
         await service.reactivate(product.id);
       }
-      if (!container.disposed) container.invalidate(productsProvider);
+      container.invalidate(productsProvider);
       if (!mounted) return;
       _showMessage(
         product.isActive ? 'Ürün arşivlendi.' : 'Ürün etkinleştirildi.',
@@ -70,6 +83,11 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   @override
   Widget build(BuildContext context) {
     final products = ref.watch(productsProvider);
+    final levels = ref.watch(activeStockProvider).value;
+    final quantities = {
+      if (levels != null)
+        for (final level in levels) level.product.id: level.quantity,
+    };
 
     return DefaultTabController(
       length: 2,
@@ -84,101 +102,155 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           ),
         ),
         body: SafeArea(
-          child: products.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(
-                semanticsLabel: 'Ürünler yükleniyor',
-              ),
-            ),
-            error: (error, _) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: Design.pagePadding.copyWith(bottom: Design.gap),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      _errorMessage(error, 'Ürünler yüklenemedi.'),
-                      textAlign: TextAlign.center,
+                    TextField(
+                      onChanged: (value) => setState(() => _search = value),
+                      decoration: const InputDecoration(
+                        labelText: 'Ürün ara',
+                        prefixIcon: Icon(Icons.search),
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: () => ref.invalidate(productsProvider),
-                      child: const Text('Tekrar dene'),
+                    const SizedBox(height: Design.gap),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: FilledButton.icon(
+                        onPressed: _changingStatus ? null : _showEditor,
+                        icon: const Icon(Icons.add),
+                        label: const Text('Ürün ekle'),
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
-            data: (items) => TabBarView(
-              children: [
-                _productList(
-                  items.where((product) => product.isActive).toList(),
-                  'Aktif ürün yok.',
+              Expanded(
+                child: products.when(
+                  loading: () => const Center(
+                    child: CircularProgressIndicator(
+                      semanticsLabel: 'Ürünler yükleniyor',
+                    ),
+                  ),
+                  error: (error, _) => ListView(
+                    padding: Design.pagePadding,
+                    children: [
+                      FeedbackPanel(
+                        icon: Icons.error_outline,
+                        title: _errorMessage(error, 'Ürünler yüklenemedi.'),
+                        actionLabel: 'Tekrar dene',
+                        onAction: () => ref.invalidate(productsProvider),
+                      ),
+                    ],
+                  ),
+                  data: (items) => TabBarView(
+                    children: [
+                      _productList(
+                        items.where((product) => product.isActive).toList(),
+                        'Aktif ürün yok.',
+                        quantities: quantities,
+                      ),
+                      _productList(
+                        items.where((product) => !product.isActive).toList(),
+                        'Arşivlenmiş ürün yok.',
+                      ),
+                    ],
+                  ),
                 ),
-                _productList(
-                  items.where((product) => !product.isActive).toList(),
-                  'Arşivlenmiş ürün yok.',
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: _changingStatus ? null : _showEditor,
-          icon: const Icon(Icons.add),
-          label: const Text('Ürün ekle'),
         ),
       ),
     );
   }
 
-  Widget _productList(List<Product> products, String emptyMessage) {
-    if (products.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(emptyMessage, textAlign: TextAlign.center),
-        ),
+  Widget _productList(
+    List<Product> products,
+    String emptyMessage, {
+    Map<int, int> quantities = const {},
+  }) {
+    final query = _search.trim();
+    final key = query.isEmpty ? '' : ProductService.normalizedNameKey(query);
+    final visible = key.isEmpty
+        ? products
+        : products
+              .where(
+                (product) =>
+                    ProductService.normalizedNameKey(product.name)
+                        .contains(key),
+              )
+              .toList(growable: false);
+    if (visible.isEmpty) {
+      return ListView(
+        padding: Design.pagePadding,
+        children: [
+          FeedbackPanel(
+            icon: Icons.inventory_2_outlined,
+            title: query.isEmpty ? emptyMessage : 'Aramaya uyan ürün yok.',
+          ),
+        ],
       );
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-      itemCount: products.length,
-      separatorBuilder: (_, _) => const Divider(),
+      padding: Design.pagePadding,
+      itemCount: visible.length,
+      separatorBuilder: (_, _) => const SizedBox(height: Design.gap),
       itemBuilder: (context, index) {
-        final product = products[index];
-        final threshold = Quantity.format(
-          product.minStock,
-          unit: product.unit,
-          scale: product.quantityScale,
-        );
-        return ListTile(
-          title: Text(product.name),
-          subtitle: Text(
-            '${product.unit.label} · Asgari stok $threshold ${product.unit.symbol}',
-          ),
-          trailing: PopupMenuButton<_ProductAction>(
-            tooltip: 'Ürün işlemleri',
-            enabled: !_changingStatus,
-            onSelected: (action) {
-              switch (action) {
-                case _ProductAction.edit:
-                  _showEditor(product);
-                case _ProductAction.changeStatus:
-                  _changeStatus(product);
-              }
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: _ProductAction.edit,
-                child: Text('Düzenle'),
-              ),
-              PopupMenuItem(
-                value: _ProductAction.changeStatus,
-                child: Text(product.isActive ? 'Arşivle' : 'Etkinleştir'),
-              ),
-            ],
+        final product = visible[index];
+        final quantity = quantities[product.id];
+        String formatted(int value) {
+          final amount = Quantity.format(
+            value,
+            unit: product.unit,
+            scale: product.quantityScale,
+          );
+          return '$amount ${product.unit.symbol}';
+        }
+
+        return Card(
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            onTap: _changingStatus ? null : () => _showEditor(product),
+            leading: const ItemIcon(Icons.inventory_2_outlined),
+            title: Text(product.name),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (quantity != null)
+                  Text('Mevcut stok: ${formatted(quantity)}'),
+                Text('Asgari stok: ${formatted(product.minStock)}'),
+                if (!product.isActive)
+                  StatusTag('Arşivde', color: warningAccent(context)),
+              ],
+            ),
+            trailing: PopupMenuButton<_ProductAction>(
+              tooltip: 'Ürün işlemleri',
+              enabled: !_changingStatus,
+              onSelected: (action) {
+                switch (action) {
+                  case _ProductAction.edit:
+                    _showEditor(product);
+                  case _ProductAction.changeStatus:
+                    _changeStatus(product);
+                }
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: _ProductAction.edit,
+                  child: Text('Düzenle'),
+                ),
+                PopupMenuItem(
+                  value: _ProductAction.changeStatus,
+                  child: Text(product.isActive ? 'Arşivle' : 'Etkinleştir'),
+                ),
+              ],
+            ),
           ),
         );
       },

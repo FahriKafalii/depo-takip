@@ -145,20 +145,26 @@ void main() {
         await inventory.receive(
           productId: product.id,
           operationId: 'synthetic-archive-entry',
-          quantity: 2000,
+          quantity: 1,
           unit: product.unit,
           quantityScale: product.quantityScale,
         );
         await expectLater(
           products.archive(product.id),
-          throwsA(isA<ProductHasStock>()),
+          throwsA(
+            isA<ProductHasStock>().having(
+              (error) => error.message,
+              'message',
+              'Mevcut stok: 0,001 L. Ürün arşivlenemedi.',
+            ),
+          ),
         );
         expect((await products.list()).single.isActive, isTrue);
 
         await inventory.issue(
           productId: product.id,
           operationId: 'synthetic-archive-exit',
-          quantity: 2000,
+          quantity: 1,
           unit: product.unit,
           quantityScale: product.quantityScale,
         );
