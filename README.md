@@ -2,6 +2,17 @@
 
 Depo Takip, küçük depolarda ürün bakiyesini, mal giriş ve çıkışını ve düzeltmeleri tek bir Android cihazda izlemek için geliştirilmiş Türkçe bir uygulamadır. Temel işlevler çevrimdışı çalışır. Kurulumdan sonra ürün kataloğu boştur.
 
+## Ekran görüntüleri
+
+Uygulamanın koyu görünümünden alınan bu önizlemelerde örnek veriler kullanılmıştır.
+
+<p>
+  <img src="assets/screenshots/ana-sayfa.png" alt="Ana sayfa ve güncel stok listesi" width="23%">
+  <img src="assets/screenshots/mal-girisi.png" alt="Mal girişi ve işlem sonrası stok önizlemesi" width="23%">
+  <img src="assets/screenshots/islem-gecmisi.png" alt="Mal giriş ve çıkış işlemlerinin geçmişi" width="23%">
+  <img src="assets/screenshots/ayarlar.png" alt="Ayarlar, yedekleme ve CSV dışa aktarma" width="23%">
+</p>
+
 ## Android kurulumu
 
 **[Depo Takip 1.0.3 APK’yı indir](https://github.com/FahriKafalii/depo-takip/releases/download/v1.0.3/depo-takip-1.0.3.apk)** · [Sürüm notları](https://github.com/FahriKafalii/depo-takip/releases/tag/v1.0.3)
