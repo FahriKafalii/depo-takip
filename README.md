@@ -59,4 +59,4 @@ Uygulamayı bir Android cihazda veya emülatörde başlatmak için `flutter run`
 
 ## Durum ve sınırlar
 
-V1.0.3 için imzalı Android yayın APK’sı doğrulandı. 73 otomatik test stok bütünlüğünü, form davranışını, hareket düzeltmeyi, geri yüklemeyi, CSV biçimini ve erişilebilirliği kapsar. Gerçek cihazda güncelleme ve saha kabulü bekliyor. Yedekleme kullanıcı tarafından başlatılır. Uygulama tek cihazda çalışır.
+V1.0.3 için imzalı Android yayın APK’sı doğrulandı. 73 otomatik test stok bütünlüğünü, form davranışını, hareket düzeltmeyi, geri yüklemeyi, CSV biçimini ve erişilebilirliği kapsar. Uygulama gerçek cihazda denendi. Yedekleme kullanıcı tarafından başlatılır. Uygulama tek cihazda çalışır.
